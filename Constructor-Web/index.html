@@ -3,12 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PNGS Editor</title>
+<title>PNGS Editor | Portable Network Graphics Sequence</title>
+<link rel="icon" type="image/x-icon" href="res/icons/main.ico">
+<link rel="shortcut icon" type="image/x-icon" href="res/icons/main.ico">
+
+<meta name="description" content="Graphical editor for .pngs (Portable Network Graphics Sequence) files. Add, reorder and time frames, preview the animation and save, all in your browser.">
+<meta name="author" content="Blayms (FG, TBB)">
+<meta name="robots" content="index, follow">
+<link rel="author" href="https://blayms.github.io/about-me/">
+<link rel="canonical" href="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PNGS Editor">
+<meta property="og:title" content="PNGS Editor">
+<meta property="og:description" content="Graphical editor for .pngs (Portable Network Graphics Sequence) files. Add, reorder and time frames, preview the animation and save, all in your browser.">
+<meta property="og:url" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/">
+<meta property="og:image" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/res/icons/main.ico">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PNGS Editor">
+<meta name="twitter:description" content="Graphical editor for .pngs (Portable Network Graphics Sequence) files. Add, reorder and time frames, preview the animation and save, all in your browser.">
+<meta name="twitter:image" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/res/icons/main.ico">
+
+<meta name="theme-color" content="#2a5db0">
 <style>
 :root{color-scheme:dark;--bg:#1e1e1e;--panel:#262626;--bar:#303030;--line:#555;--text:#e6e6e6;--mut:#a0a0a0;--ctl:#3a3a3a;--sel:#2a5db0}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr auto}
+body{font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr auto auto}
 button,input,select{font:inherit;color:var(--text);background:var(--ctl);border:1px solid #6a6a6a;border-radius:2px}
 button{padding:3px 10px;cursor:pointer}
 button:hover{background:#484848}
@@ -49,6 +71,8 @@ fieldset button{margin-top:4px}
 #meta li{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid #383838;word-break:break-all}
 #status{padding:4px 8px;background:var(--bar);border-top:1px solid var(--line);min-height:26px}
 #status.err{color:#ff7b7b;font-weight:bold}
+#about{display:flex;flex-wrap:wrap;gap:2px 18px;padding:4px 8px;background:var(--bar);border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+#about a{color:#8ab4ff}
 @media(max-width:820px){body{display:block;height:auto}main{display:block}#left{height:260px;border-right:0}#stage{height:50vh}#right{border-left:0}}
 </style>
 </head>
@@ -120,6 +144,11 @@ fieldset button{margin-top:4px}
   </aside>
 </main>
 <div id="status"></div>
+<footer id="about">
+  <span>PNGS Editor by <a href="https://blayms.github.io/about-me/" target="_blank" rel="noopener">Blayms (FG, TBB)</a></span>
+  <span><a href="https://github.com/blayms/Portable-Network-Graphics-Sequence-File/" target="_blank" rel="noopener">Source code on GitHub</a></span>
+  <span><a href="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/" target="_blank" rel="noopener">Online version</a></span>
+</footer>
 
 <script>
 "use strict";
