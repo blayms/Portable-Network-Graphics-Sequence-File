@@ -48,7 +48,7 @@ namespace Blayms.PNGS
             int currentMetadata = 0;
             while (metadataEntries.MoveNext())
             {
-                metadataEncodedEntries[currentMetadata] = Encoding.ASCII.GetBytes(metadataEntries.Current);
+                metadataEncodedEntries[currentMetadata] = Encoding.UTF8.GetBytes(metadataEntries.Current);
                 currentMetadata++;
             }
             _writer.Write((uint)pngs.Header.GetMetadataCount());

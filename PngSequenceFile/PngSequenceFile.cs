@@ -68,7 +68,7 @@ namespace Blayms.PNGS
 
                     uint width = InternalHelper.ReadBigEndianUInt32(binaryReader);
                     uint height = InternalHelper.ReadBigEndianUInt32(binaryReader);
-                    int loopCount = InternalHelper.ReadBigEndianInt32(binaryReader);
+                    int loopCount = binaryReader.ReadInt32();
                     byte bitDepth = binaryReader.ReadByte();
                     PngColorType colorType = (PngColorType)binaryReader.ReadByte();
                     PngCompressionMethod compressionMethod = (PngCompressionMethod)binaryReader.ReadByte();
@@ -84,7 +84,7 @@ namespace Blayms.PNGS
                     for (uint i = 0; i < metadataEntries.Length; i++)
                     {
                         uint entryLength = binaryReader.ReadUInt32();
-                        Header.AddMetadata(Encoding.ASCII.GetString(binaryReader.ReadBytes((int)entryLength)));
+                        Header.AddMetadata(DecodeMetadata(binaryReader.ReadBytes((int)entryLength)));
                     }
 
                     Header.File = this;
@@ -108,6 +108,19 @@ namespace Blayms.PNGS
                         AddSequence(sequence);
                     }
                 }
+            }
+        }
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
+
+        private static string DecodeMetadata(byte[] bytes)
+        {
+            try
+            {
+                return StrictUtf8.GetString(bytes);
+            }
+            catch (DecoderFallbackException)
+            {
+                return Encoding.ASCII.GetString(bytes);
             }
         }
         /// <summary>
