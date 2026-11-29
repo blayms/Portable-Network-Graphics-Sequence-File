@@ -48,7 +48,7 @@ namespace Blayms.PNGS.Unity
 #if UNITY_EDITOR
                 texture.alphaIsTransparency = true;
 #endif
-                texture.LoadImage(sequenceElement.EncodeToPNG(), isReadable);
+                ImageConversion.LoadImage(texture, sequenceElement.EncodeToPNG(), isReadable);
                 return texture;
             }
             catch (System.Exception ex)

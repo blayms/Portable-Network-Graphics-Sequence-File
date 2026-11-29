@@ -66,7 +66,7 @@ namespace Blayms.PNGS.Unity.Editor
                     Undo.RegisterCreatedObjectUndo(renderTexture, "Create RenderTexture");
 
                     targetProp.objectReferenceValue = renderTexture;
-                    EditorUtility.SetDirty(playerInstance);
+                    serializedObject.ApplyModifiedProperties();
                 }
 
                 EditorGUILayout.EndVertical();
@@ -92,15 +92,10 @@ namespace Blayms.PNGS.Unity.Editor
                 }
             }
             EditorGUILayout.EndHorizontal();
-            if (serializedObject.ApplyModifiedProperties())
-            {
-                foreach (var target in targets)
-                {
-                    EditorUtility.SetDirty(target);
-                }
-            }
+            serializedObject.ApplyModifiedProperties();
+
             EditorGUILayout.Space(5);
-            if(GUILayout.Button("Align Render Texture"))
+            if (GUILayout.Button("Align Render Texture"))
             {
                 playerInstance.AlignRenderTexture();
             }
@@ -175,7 +170,7 @@ namespace Blayms.PNGS.Unity.Editor
             bool signed = seconds < 0;
             if (Mathf.Abs(seconds) == Mathf.Infinity)
             {
-                return $"({(signed ? "-":"")}∞ seconds)";
+                return $"({(signed ? "-" : "")}∞ seconds)";
             }
             return Mathf.Abs(seconds) == 1 ? $"({(signed ? "-" : "")}1 second)" : $"({seconds:F2} seconds)";
         }

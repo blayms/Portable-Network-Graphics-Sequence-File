@@ -10,7 +10,6 @@ namespace Blayms.PNGS.Unity.Editor
     {
         private PngSequenceTextureFileUnity pngTexture;
         private PngSequenceSpriteFileUnity pngSprite;
-        private bool initialized;
         private float totalLength = -1;
         private float previewPlaybackSpeed = 1;
         private int previewPreviewMsPosition;
@@ -18,22 +17,43 @@ namespace Blayms.PNGS.Unity.Editor
         private string loopCount = null;
         private bool previewAvailable = false;
         private double lastUpdateTime;
+
+        public override void OnEnable()
+        {
+            base.OnEnable();
+            TryInitialize();
+        }
+
+        private void TryInitialize()
+        {
+            if (previewAvailable) return;
+            string assetPath = ((AssetImporter)target).assetPath;
+            Object obj = AssetDatabase.LoadAssetAtPath<Object>(assetPath);
+            if (obj == null) return;
+            switch (obj.GetType().Name)
+            {
+                case nameof(PngSequenceTextureFileUnity):
+                    pngTexture = (PngSequenceTextureFileUnity)obj;
+                    previewAvailable = true;
+                    break;
+                case nameof(PngSequenceSpriteFileUnity):
+                    pngSprite = (PngSequenceSpriteFileUnity)obj;
+                    previewAvailable = true;
+                    break;
+            }
+        }
+
         public override bool HasPreviewGUI()
         {
+            TryInitialize();
             return previewAvailable;
         }
+
         public override bool RequiresConstantRepaint()
         {
             return previewAvailable;
         }
-        public override void OnEnable()
-        {
-            base.OnEnable();
-        }
-        public override void OnDisable()
-        {
-            base.OnDisable();
-        }
+
         public override void OnPreviewSettings()
         {
             EditorGUILayout.BeginHorizontal();
@@ -44,9 +64,10 @@ namespace Blayms.PNGS.Unity.Editor
                 previewPlaybackSpeed = Event.current.shift ? Mathf.Round(newPreviewPlaybackSpeed) : newPreviewPlaybackSpeed;
             }
 
-            GUILayout.Label(System.Math.Abs(previewPlaybackSpeed) < 100 ? $"{previewPlaybackSpeed:F2}%" : (previewPlaybackSpeed < 0 ? "-100,0%" : "100,0%" ), EditorStyles.boldLabel, GUILayout.Width(50));
+            GUILayout.Label(System.Math.Abs(previewPlaybackSpeed) < 100 ? $"{previewPlaybackSpeed:F2}%" : (previewPlaybackSpeed < 0 ? "-100,0%" : "100,0%"), EditorStyles.boldLabel, GUILayout.Width(50));
             EditorGUILayout.EndHorizontal();
         }
+
         public override void DrawPreview(Rect previewArea)
         {
             double now = EditorApplication.timeSinceStartup;
@@ -130,26 +151,14 @@ namespace Blayms.PNGS.Unity.Editor
                 }
             }
         }
+
         public override void OnInspectorGUI()
         {
-            if (!initialized)
+            bool wasAvailable = previewAvailable;
+            TryInitialize();
+            if (previewAvailable && !wasAvailable)
             {
-                string assetPath = ((AssetImporter)target).assetPath;
-                Object obj = AssetDatabase.LoadAssetAtPath<Object>(assetPath);
-
-                string typeName = obj.GetType().Name;
-                switch (typeName)
-                {
-                    case nameof(PngSequenceTextureFileUnity):
-                        pngTexture = (PngSequenceTextureFileUnity)obj;
-                        previewAvailable = true;
-                        break;
-                    case nameof(PngSequenceSpriteFileUnity):
-                        pngSprite = (PngSequenceSpriteFileUnity)obj;
-                        previewAvailable = true;
-                        break;
-                }
-                initialized = true;
+                Repaint();
             }
 
             if (pngTexture != null)
@@ -196,6 +205,7 @@ namespace Blayms.PNGS.Unity.Editor
                 GUILayout.Label($"Preferred Resolution: {pngSprite.preferredResolution.x}x{pngSprite.preferredResolution.y}", EditorStyles.boldLabel);
             }
         }
+
         public override bool showImportedObject => false;
         protected override bool needsApplyRevert => false;
     }

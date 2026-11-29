@@ -26,10 +26,10 @@ namespace Blayms.PNGS.Unity
         public bool isPlaying => i_PlaybackJob.isActive && !i_PlaybackJob.isPaused && clip != null;
         public bool isPaused => i_PlaybackJob.isPaused;
         public int loopAmount => i_PlaybackJob.loopAmount;
+
         /// <summary>
         /// Playback position in milliseconds
         /// </summary>
-        [property: SerializeField]
         public int playbackPositionMs
         {
             get
@@ -45,10 +45,10 @@ namespace Blayms.PNGS.Unity
                 i_PlaybackJob.currentPositionMS = value;
             }
         }
+
         /// <summary>
         /// Playback position in seconds
         /// </summary>
-        [property: SerializeField]
         public float playbackPositionSeconds
         {
             get
@@ -64,10 +64,10 @@ namespace Blayms.PNGS.Unity
                 i_PlaybackJob.currentPositionMS = (int)(value * 1000);
             }
         }
+
         /// <summary>
         /// Speed of the playback
         /// </summary>
-        [property: SerializeField]
         public float playbackSpeed
         {
             get => m_PlaybackSpeed;
@@ -76,14 +76,15 @@ namespace Blayms.PNGS.Unity
                 m_PlaybackSpeed = Mathf.Clamp(value, -500f, 500f);
             }
         }
+
         /// <summary>
         /// Current sequence element index
         /// </summary>
         public int focusedElement => i_PlaybackJob.currentSequenceIndex;
+
         /// <summary>
         /// Overrides the loop count. To apply process of overriding the loop count, see <see cref="overrideLoopCount"/>
         /// </summary>
-        [property: SerializeField]
         public int overrideLoopCountValue
         {
             get => m_OverrideValue;
@@ -96,6 +97,27 @@ namespace Blayms.PNGS.Unity
                 m_OverrideValue = value;
             }
         }
+
+        protected virtual void TryAutoAssignTarget()
+        {
+            if (target != null) return;
+            if (!typeof(Component).IsAssignableFrom(typeof(TTarget))) return;
+            target = GetComponent(typeof(TTarget)) as TTarget;
+        }
+
+        protected virtual void Reset()
+        {
+            TryAutoAssignTarget();
+        }
+
+        protected virtual void OnValidate()
+        {
+            if (target == null)
+            {
+                TryAutoAssignTarget();
+            }
+        }
+
         private void Awake()
         {
             if (bootMode == BootMode.Awake)
@@ -103,6 +125,7 @@ namespace Blayms.PNGS.Unity
                 Play();
             }
         }
+
         private void Start()
         {
             if (bootMode == BootMode.Start)
@@ -110,6 +133,7 @@ namespace Blayms.PNGS.Unity
                 Play();
             }
         }
+
         /// <summary>
         /// Reverses playback by flipping it's speed value sign
         /// </summary>
@@ -118,6 +142,7 @@ namespace Blayms.PNGS.Unity
             float abs = Mathf.Abs(playbackSpeed);
             playbackSpeed = value ? -abs : abs;
         }
+
         /// <summary>
         /// Reverses playback by flipping it's speed value sign
         /// </summary>
@@ -125,6 +150,7 @@ namespace Blayms.PNGS.Unity
         {
             playbackSpeed = -playbackSpeed;
         }
+
         /// <summary>
         /// Resets the playback to either start or end
         /// </summary>
@@ -145,6 +171,7 @@ namespace Blayms.PNGS.Unity
                 i_PlaybackJob.loopAmount = 0;
             }
         }
+
         /// <summary>
         /// Initiatiates the playback from the begining
         /// </summary>
@@ -164,6 +191,7 @@ namespace Blayms.PNGS.Unity
             i_PlaybackJob.isPaused = false;
             onStarted?.Invoke(clip);
         }
+
         /// <summary>
         /// Stops the playback
         /// </summary>
@@ -173,6 +201,7 @@ namespace Blayms.PNGS.Unity
             onStoppedManually?.Invoke(clip);
             i_PlaybackJob.isActive = false;
         }
+
         /// <summary>
         /// Pauses / unpauses the playback
         /// </summary>
@@ -181,6 +210,7 @@ namespace Blayms.PNGS.Unity
             (value ? onPaused : onUnpaused)?.Invoke(clip);
             i_PlaybackJob.isPaused = value;
         }
+
         private int ActualMaxLoopCount()
         {
             if (overrideLoopCount)
@@ -199,12 +229,13 @@ namespace Blayms.PNGS.Unity
                 }
             }
         }
+
         /// <summary>
         /// Advances the playback by milliseconds. Negative argument can be used to wind back
         /// </summary>
         public void Advance(int milliseconds)
         {
-            if (playbackSpeed != 0) // If playback speed is 0, calculation is useless, so we need to prevent it!
+            if (playbackSpeed != 0)
             {
                 i_PlaybackJob.currentPositionMS += milliseconds;
                 uint totalLength = clip.totalLength;
@@ -232,6 +263,7 @@ namespace Blayms.PNGS.Unity
                 onNewFrame?.Invoke(clip);
             }
         }
+
         private void Update()
         {
             if (isPlaying)
@@ -241,10 +273,12 @@ namespace Blayms.PNGS.Unity
                 Advance(millisecondsToAdd);
             }
         }
+
         protected virtual void PerformFrame()
         {
 
         }
+
         [Serializable]
         internal struct PNGSPlaybackJob
         {

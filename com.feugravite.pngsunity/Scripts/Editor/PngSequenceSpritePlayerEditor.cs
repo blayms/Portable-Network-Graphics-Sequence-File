@@ -56,7 +56,7 @@ namespace Blayms.PNGS.Unity.Editor
                         Undo.RegisterCreatedObjectUndo(spriteRenderer, "Add SpriteRenderer");
                     }
                     targetProp.objectReferenceValue = spriteRenderer;
-                    EditorUtility.SetDirty(playerInstance);
+                    serializedObject.ApplyModifiedProperties();
                 }
 
                 EditorGUILayout.EndVertical();
@@ -73,7 +73,7 @@ namespace Blayms.PNGS.Unity.Editor
             if (currentValue)
             {
                 EditorGUI.BeginChangeCheck();
-                
+
                 int overrideLoopCountNew = EditorGUILayout.IntField(GUIContent.none, overrideLoopCountValue.intValue);
 
                 if (EditorGUI.EndChangeCheck())
@@ -82,13 +82,7 @@ namespace Blayms.PNGS.Unity.Editor
                 }
             }
             EditorGUILayout.EndHorizontal();
-            if (serializedObject.ApplyModifiedProperties())
-            {
-                foreach (var target in targets)
-                {
-                    EditorUtility.SetDirty(target);
-                }
-            }
+            serializedObject.ApplyModifiedProperties();
 
             EditorGUILayout.Space(5);
             showPlayerInfo = EditorGUILayout.BeginFoldoutHeaderGroup(showPlayerInfo, "Debug Information");

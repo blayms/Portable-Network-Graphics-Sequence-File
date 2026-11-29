@@ -70,7 +70,6 @@ namespace Blayms.PNGS.Unity.Editor
             {
                 file.hideFlags = HideFlags.HideInHierarchy | HideFlags.HideInInspector;
             }
-            EditorUtility.SetDirty(createdSeq);
         }
     }
 }
