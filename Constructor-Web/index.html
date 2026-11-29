@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PNGS Editor | Portable Network Graphics Sequence</title>
-<link rel="icon" type="image/x-icon" href="res/icons/main.ico">
+<link rel="icon" type="image/x-icon" sizes="any" href="res/icons/main.ico">
 <link rel="shortcut icon" type="image/x-icon" href="res/icons/main.ico">
+<link rel="apple-touch-icon" href="res/icons/main.png">
 
 <meta name="description" content="Graphical editor for .pngs (Portable Network Graphics Sequence) files. Add, reorder and time frames, preview the animation and save, all in your browser.">
 <meta name="author" content="Blayms (FG, TBB)">
@@ -18,12 +19,12 @@
 <meta property="og:title" content="PNGS Editor">
 <meta property="og:description" content="Graphical editor for .pngs (Portable Network Graphics Sequence) files. Add, reorder and time frames, preview the animation and save, all in your browser.">
 <meta property="og:url" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/">
-<meta property="og:image" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/res/icons/main.ico">
+<meta property="og:image" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/res/icons/main.png">
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="PNGS Editor">
 <meta name="twitter:description" content="Graphical editor for .pngs (Portable Network Graphics Sequence) files. Add, reorder and time frames, preview the animation and save, all in your browser.">
-<meta name="twitter:image" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/res/icons/main.ico">
+<meta name="twitter:image" content="https://blayms.github.io/Portable-Network-Graphics-Sequence-File/Constructor-Web/res/icons/main.png">
 
 <meta name="theme-color" content="#2a5db0">
 <style>
@@ -44,7 +45,7 @@ main{display:grid;grid-template-columns:250px 1fr 280px;min-height:0}
 aside,section{min-height:0;overflow:auto}
 #left{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
 #fbtn{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid var(--line)}
-#list{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+#list{list-style:none;margin:0;padding:0;overflow:auto;flex:1;position:relative}
 #list li{display:flex;gap:8px;align-items:center;padding:4px 8px;border-bottom:1px solid #383838;cursor:pointer}
 #list li.sel{background:var(--sel);color:#fff}
 #list li.empty{cursor:default;color:var(--mut);padding:12px;display:block}
@@ -73,7 +74,33 @@ fieldset button{margin-top:4px}
 #status.err{color:#ff7b7b;font-weight:bold}
 #about{display:flex;flex-wrap:wrap;gap:2px 18px;padding:4px 8px;background:var(--bar);border-top:1px solid var(--line);color:var(--mut);font-size:12px}
 #about a{color:#8ab4ff}
-@media(max-width:820px){body{display:block;height:auto}main{display:block}#left{height:260px;border-right:0}#stage{height:50vh}#right{border-left:0}}
+.dirty{margin-left:auto;color:#ffb86b}
+.chk{display:flex;align-items:center;gap:4px;padding:0 4px}
+button{touch-action:manipulation}
+#bOpt{display:none}
+button:disabled{opacity:.45;cursor:default}
+@media(max-width:820px){
+html,body{height:auto}
+body{display:block}
+main{display:flex;flex-direction:column}
+#mid{order:1}
+#stage{flex:none;height:min(40vh,340px)}
+#left{order:2;height:min(46vh,380px);border-right:0;border-top:1px solid var(--line)}
+#right{order:3;border-left:0;border-top:1px solid var(--line)}
+.dirty{margin-left:0}
+#bar .sep{display:none}
+#bOpt{display:inline-block}
+#bar:not(.showopt) .opt{display:none}
+#bar{gap:4px}
+}
+@media(pointer:coarse){
+button,select,input[type=number],input[type=text]{min-height:40px}
+input,select{font-size:16px}
+#list li{padding:8px}
+.chk input{width:20px;height:20px}
+#bDir{display:none}
+#about{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -84,13 +111,18 @@ fieldset button{margin-top:4px}
   <button id="bDir">Add folder</button>
   <button id="bSave">Save .pngs</button>
   <span class="sep"></span>
-  <label>New frame duration, ms <input id="defms" type="number" min="1" value="100"></label>
-  <label>Insert <select id="ins"><option value="end">at the end</option><option value="after">after selection</option><option value="before">before selection</option></select></label>
-  <label>Image size <select id="fit"><option value="contain">Fit inside</option><option value="stretch">Stretch</option><option value="cover">Crop to fill</option></select></label>
-  <input id="fOpen" type="file" accept=".pngs" hidden>
+  <button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="bRedo" title="Redo (Ctrl+Y)">Redo</button>
+  <span class="sep"></span>
+  <button id="bOpt">Add options</button>
+  <label class="opt">New frame duration, ms <input id="defms" type="number" min="1" value="100"></label>
+  <label class="opt">Insert <select id="ins"><option value="end">at the end</option><option value="after">after selection</option><option value="before">before selection</option></select></label>
+  <label class="opt">Image size <select id="fit"><option value="contain">Fit inside</option><option value="stretch">Stretch</option><option value="cover">Crop to fill</option></select></label>
+  <input id="fOpen" type="file" hidden>
   <input id="fAdd" type="file" accept="image/*" multiple hidden>
   <input id="fDir" type="file" webkitdirectory hidden>
   <input id="fRep" type="file" accept="image/*" multiple hidden>
+  <span id="dirty" class="dirty"></span>
 </div>
 
 <main>
@@ -99,6 +131,7 @@ fieldset button{margin-top:4px}
       <button id="bUp">Up</button><button id="bDown">Down</button>
       <button id="bDup">Duplicate</button><button id="bDel">Delete</button>
       <button id="bAll">Select all</button>
+      <label class="chk"><input type="checkbox" id="multi"> Multi-select</label>
       <button id="bRevSel">Reverse selected</button><button id="bRev">Reverse all</button>
     </div>
     <ul id="list"></ul>
@@ -134,7 +167,7 @@ fieldset button{margin-top:4px}
         <button id="bFps">Set all</button>
       </div>
       <button id="bAllMs">Copy this duration to all frames</button>
-      <div class="hint">Click selects a frame. Ctrl or Cmd click adds or removes one, Shift click selects a range. Edits apply to every selected frame.</div>
+      <div class="hint">Click selects a frame. Ctrl or Cmd click adds or removes one, Shift click selects a range. On touch screens tick Multi-select, and use Up and Down to reorder. Edits apply to every selected frame.</div>
     </fieldset>
     <fieldset><legend>Metadata</legend>
       <ul id="meta"></ul>
@@ -154,7 +187,9 @@ fieldset button{margin-top:4px}
 "use strict";
 const $ = id => document.getElementById(id);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const TITLE = document.title;
 let S = fresh(), timer = null, dragI = null;
+let hist = [], hp = -1, hid = 0, savedId = 0, lastT = 0;
 function fresh() { return { name: 'animation.pngs', w: 0, h: 0, loop: -1, version: 0, meta: [], frames: [], sel: -1, anchor: -1, picked: new Set() }; }
 function say(t, err) { const s = $('status'); s.textContent = t; s.className = err ? 'err' : ''; }
 
@@ -266,6 +301,30 @@ const pk = () => [...S.picked].filter(i => i < S.frames.length).sort((a, b) => a
 function pickOnly(i) { S.sel = S.anchor = i; S.picked = new Set(i >= 0 ? [i] : []); }
 function pickRange(a, b) { S.picked = new Set(); for (let k = Math.min(a, b); k <= Math.max(a, b); k++) S.picked.add(k); }
 
+/* ---------- undo / redo ---------- */
+const HMAX = 100;
+function snap(label, key) {
+  return { id: ++hid, label, key, frames: S.frames.map(f => ({ img: f.img, ms: f.ms, th: f.th })), meta: S.meta.slice(), loop: S.loop, w: S.w, h: S.h, sel: S.sel, anchor: S.anchor, picked: [...S.picked] };
+}
+function commit(label, key) {
+  const now = Date.now();
+  if (key && hp === hist.length - 1 && hist[hp].key === key && now - lastT < 1200) hist[hp] = snap(label, key);
+  else { hist.splice(hp + 1); hist.push(snap(label, key)); if (hist.length > HMAX) hist.shift(); hp = hist.length - 1; }
+  lastT = now; syncUI();
+}
+function resetHistory() { hist = [snap('start')]; hp = 0; savedId = hist[0].id; syncUI(); }
+const dirty = () => hist.length > 0 && hist[hp].id !== savedId;
+function syncUI() {
+  $('bUndo').disabled = hp <= 0; $('bRedo').disabled = hp >= hist.length - 1;
+  const d = dirty(); $('dirty').textContent = d ? 'Unsaved changes' : ''; document.title = (d ? '* ' : '') + TITLE;
+}
+function restore(s) {
+  stop(); S.frames = s.frames.map(f => ({ img: f.img, ms: f.ms, th: f.th })); S.meta = s.meta.slice(); S.loop = s.loop; S.w = s.w; S.h = s.h;
+  S.picked = new Set(s.picked); S.sel = s.sel; S.anchor = s.anchor; render();
+}
+function undo() { if (hp <= 0) return say('Nothing to undo.'); const l = hist[hp].label; hp--; restore(hist[hp]); say('Undid: ' + l + '.'); syncUI(); }
+function redo() { if (hp >= hist.length - 1) return say('Nothing to redo.'); hp++; restore(hist[hp]); say('Redid: ' + hist[hp].label + '.'); syncUI(); }
+
 /* ---------- images in ---------- */
 function toFrameImage(bmp) {
   const c = mk(S.w, S.h), x = c.getContext('2d'), m = $('fit').value;
@@ -297,24 +356,37 @@ async function addImages(files) {
   if (mode === 'after' && ps.length) at = ps[ps.length - 1] + 1;
   if (mode === 'before' && ps.length) at = ps[0];
   const fr = imgs.map(img => ({ img, ms }));
-  S.frames.splice(at, 0, ...fr); S.picked = new Set(fr.map((_, k) => at + k)); S.sel = S.anchor = at;
+  S.frames.splice(at, 0, ...fr); S.picked = new Set(fr.map((_, k) => at + k)); S.sel = S.anchor = at; commit('Add images');
   render(); say('Added ' + fr.length + ' frame(s) at position ' + (at + 1) + (bad ? ', skipped ' + bad + ' unreadable file(s)' : '') + '. Images are placed in ' + S.w + 'x' + S.h + '.', bad > 0);
 }
 async function replaceImages(files) {
   if (S.sel < 0) return say('Select a frame first.', 1);
   const { imgs, bad } = await readImages(files), at = S.sel; let n = 0;
   imgs.forEach((img, k) => { const f = S.frames[at + k]; if (f) { f.img = img; delete f.th; n++; } });
+  if (n) commit('Replace images');
   render();
   const extra = imgs.length - n;
   say('Replaced ' + n + ' frame(s) starting at frame ' + (at + 1) + '. Durations kept.' + (extra > 0 ? ' ' + extra + ' image(s) were left over past the last frame.' : '') + (bad ? ' ' + bad + ' unreadable file(s) skipped.' : ''), bad > 0 || extra > 0);
 }
+async function openBuffer(buf, name) {
+  const N = await parsePngs(buf);
+  stop(); S = Object.assign(fresh(), N, { name }); pickOnly(N.frames.length ? 0 : -1); resetHistory();
+  render(); say('Opened ' + name + ': ' + N.frames.length + ' frames, ' + N.w + 'x' + N.h + '.');
+}
 async function openFile(file) {
-  if (S.frames.length && !confirm('Replace the current frames with ' + file.name + '?')) return;
+  if (dirty() && !confirm('You have unsaved changes. Replace them with ' + file.name + '?')) return;
+  try { await openBuffer(await file.arrayBuffer(), file.name); } catch (e) { say(e.message, 1); }
+}
+async function loadFromQuery() {      // ?file=path/to/file.pngs  (also ?path= or ?open=)
+  const q = new URLSearchParams(location.search), p = q.get('file') || q.get('path') || q.get('open');
+  if (!p) return;
   try {
-    const N = await parsePngs(await file.arrayBuffer());
-    stop(); S = Object.assign(fresh(), N, { name: file.name }); pickOnly(N.frames.length ? 0 : -1);
-    render(); say('Opened ' + file.name + ': ' + N.frames.length + ' frames, ' + N.w + 'x' + N.h + '.');
-  } catch (e) { say(e.message, 1); }
+    const url = new URL(p, location.href); say('Loading ' + p + '...');
+    const r = await fetch(url); if (!r.ok) throw new Error('the server answered ' + r.status);
+    await openBuffer(await r.arrayBuffer(), decodeURIComponent(url.pathname.split('/').pop()) || 'animation.pngs');
+  } catch (e) {
+    say('Could not load "' + p + '": ' + e.message + '. ' + (location.protocol === 'file:' ? 'Browsers block this when the page is opened from disk; use the hosted page.' : 'Files on other sites must allow cross-origin requests.'), 1);
+  }
 }
 
 /* ---------- editing ---------- */
@@ -323,16 +395,16 @@ function dropBlock(d, i) {
   const gs = new Set(grp), rest = [], blk = []; let pos = 0;
   S.frames.forEach((f, k) => { if (gs.has(k)) blk.push(f); else { rest.push(f); if (k < i || (k === i && d < i)) pos++; } });
   S.frames = [...rest.slice(0, pos), ...blk, ...rest.slice(pos)];
-  S.picked = new Set(blk.map((_, k) => pos + k)); S.sel = S.anchor = pos + grp.indexOf(d); render();
+  S.picked = new Set(blk.map((_, k) => pos + k)); S.sel = S.anchor = pos + grp.indexOf(d); commit('Move frames'); render();
 }
 function shiftSel(dir) {
   const ps = pk(), n = S.frames.length; if (!ps.length) return;
   const runs = []; for (const i of ps) { const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); }
   if (dir < 0) { if (runs[0][0] === 0) return; for (const [a, b] of runs) { const [x] = S.frames.splice(a - 1, 1); S.frames.splice(b, 0, x); } }
   else { if (runs[runs.length - 1][1] === n - 1) return; for (const [a, b] of runs.slice().reverse()) { const [x] = S.frames.splice(b + 1, 1); S.frames.splice(a, 0, x); } }
-  S.picked = new Set(ps.map(i => i + dir)); S.sel += dir; S.anchor += dir; render();
+  S.picked = new Set(ps.map(i => i + dir)); S.sel += dir; S.anchor += dir; commit('Move frames'); render();
 }
-function setMs(list, fn) { for (const i of list) S.frames[i].ms = Math.max(1, Math.round(fn(S.frames[i].ms))); renderList(); renderProps(); renderFileInfo(); }
+function setMs(list, fn) { if (!list.length) return; for (const i of list) S.frames[i].ms = Math.max(1, Math.round(fn(S.frames[i].ms))); commit('Change durations'); renderList(); renderProps(); renderFileInfo(); }
 
 /* ---------- rendering ---------- */
 const tmp = mk(1, 1);
@@ -350,7 +422,7 @@ function renderList() {
     const t = document.createElement('span'); t.className = 't'; t.innerHTML = '<b>Frame ' + (i + 1) + '</b><span>' + f.ms + ' ms</span>'; li.appendChild(t);
     li.onclick = e => {
       if (e.shiftKey && S.anchor >= 0) { pickRange(S.anchor, i); S.sel = i; }
-      else if (e.ctrlKey || e.metaKey) {
+      else if (e.ctrlKey || e.metaKey || $('multi').checked) {
         if (S.picked.has(i)) { if (S.picked.size === 1) return; S.picked.delete(i); if (S.sel === i) S.sel = pk()[pk().length - 1]; }
         else { S.picked.add(i); S.sel = i; }
         S.anchor = i;
@@ -363,7 +435,8 @@ function renderList() {
     li.ondrop = e => { if (dragI == null) return; e.preventDefault(); e.stopPropagation(); const a = dragI; dragI = null; dropBlock(a, i); };
     ul.appendChild(li);
   });
-  const s = ul.querySelector('li[class="sel"]'); if (s) s.scrollIntoView({ block: 'nearest' });
+  const s = ul.querySelector('li[class="sel"]');
+  if (s) { const t = s.offsetTop, b = t + s.offsetHeight; if (t < ul.scrollTop) ul.scrollTop = t; else if (b > ul.scrollTop + ul.clientHeight) ul.scrollTop = b - ul.clientHeight; }
 }
 function renderFileInfo() {
   const tot = S.frames.reduce((a, f) => a + f.ms, 0);
@@ -377,7 +450,7 @@ function renderProps() {
 }
 function renderMeta() {
   const ul = $('meta'); ul.innerHTML = '';
-  S.meta.forEach((m, i) => { const li = document.createElement('li'); li.appendChild(document.createTextNode(m)); const b = document.createElement('button'); b.textContent = 'Remove'; b.onclick = () => { S.meta.splice(i, 1); renderMeta(); }; li.appendChild(b); ul.appendChild(li); });
+  S.meta.forEach((m, i) => { const li = document.createElement('li'); li.appendChild(document.createTextNode(m)); const b = document.createElement('button'); b.textContent = 'Remove'; b.onclick = () => { S.meta.splice(i, 1); commit('Remove metadata'); renderMeta(); }; li.appendChild(b); ul.appendChild(li); });
   if (!S.meta.length) ul.innerHTML = '<li class="hint">No entries.</li>';
 }
 function fitZoom() { const st = $('stage'); return Math.max(0.01, Math.min((st.clientWidth - 20) / S.w, (st.clientHeight - 20) / S.h)); }
@@ -396,7 +469,7 @@ $('bPrev').onclick = () => { stop(); if (S.frames.length) { pickOnly((S.sel - 1 
 $('bNext').onclick = () => { stop(); if (S.frames.length) { pickOnly((S.sel + 1) % S.frames.length); render(); } };
 
 /* ---------- wiring ---------- */
-$('bNew').onclick = () => { if (S.frames.length && !confirm('Discard the current frames?')) return; stop(); S = fresh(); render(); say('New file.'); };
+$('bNew').onclick = () => { if (dirty() && !confirm('You have unsaved changes. Discard them?')) return; stop(); S = fresh(); resetHistory(); render(); say('New file.'); };
 $('bOpen').onclick = () => $('fOpen').click();
 $('fOpen').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
 $('bAdd').onclick = () => $('fAdd').click();
@@ -407,22 +480,25 @@ $('bRep').onclick = () => { if (S.sel < 0) return say('Select a frame first.', 1
 $('fRep').onchange = e => { const f = [...e.target.files]; e.target.value = ''; replaceImages(f); };
 $('bSave').onclick = async () => {
   if (!S.frames.length) return say('Add at least one frame before saving.', 1);
-  try { let n = S.name.trim() || 'animation.pngs'; if (!/\.pngs$/i.test(n)) n += '.pngs'; download(await buildPngs(), n); say('Saved ' + n + '.'); } catch (e) { say('Save failed: ' + e.message, 1); }
+  try { let n = S.name.trim() || 'animation.pngs'; if (!/\.pngs$/i.test(n)) n += '.pngs'; download(await buildPngs(), n); savedId = hist[hp].id; syncUI(); say('Saved ' + n + '.'); } catch (e) { say('Save failed: ' + e.message, 1); }
 };
+$('bOpt').onclick = () => $('bar').classList.toggle('showopt');
+$('bUndo').onclick = undo;
+$('bRedo').onclick = redo;
 $('bUp').onclick = () => shiftSel(-1);
 $('bDown').onclick = () => shiftSel(1);
 $('bDup').onclick = () => {
   const ps = pk(); if (!ps.length) return; const at = ps[ps.length - 1] + 1;
   const cp = ps.map(i => ({ img: S.frames[i].img, ms: S.frames[i].ms }));
-  S.frames.splice(at, 0, ...cp); S.picked = new Set(cp.map((_, k) => at + k)); S.sel = S.anchor = at; render();
+  S.frames.splice(at, 0, ...cp); S.picked = new Set(cp.map((_, k) => at + k)); S.sel = S.anchor = at; commit('Duplicate frames'); render();
 };
 $('bDel').onclick = () => {
   const ps = pk(); if (!ps.length) return;
-  S.frames = S.frames.filter((_, i) => !S.picked.has(i)); pickOnly(Math.min(ps[0], S.frames.length - 1)); render();
+  S.frames = S.frames.filter((_, i) => !S.picked.has(i)); pickOnly(Math.min(ps[0], S.frames.length - 1)); commit('Delete frames'); render();
 };
 $('bAll').onclick = () => { if (!S.frames.length) return; pickRange(0, S.frames.length - 1); if (S.sel < 0) S.sel = S.anchor = 0; render(); };
-$('bRev').onclick = () => { const n = S.frames.length; S.frames.reverse(); S.picked = new Set(pk().map(i => n - 1 - i)); S.sel = n - 1 - S.sel; S.anchor = n - 1 - S.anchor; render(); };
-$('bRevSel').onclick = () => { const ps = pk(); if (ps.length < 2) return say('Select two or more frames to reverse them.', 1); const v = ps.map(i => S.frames[i]).reverse(); ps.forEach((i, k) => S.frames[i] = v[k]); render(); };
+$('bRev').onclick = () => { const n = S.frames.length; if (!n) return; S.frames.reverse(); S.picked = new Set(pk().map(i => n - 1 - i)); S.sel = n - 1 - S.sel; S.anchor = n - 1 - S.anchor; commit('Reverse frames'); render(); };
+$('bRevSel').onclick = () => { const ps = pk(); if (ps.length < 2) return say('Select two or more frames to reverse them.', 1); const v = ps.map(i => S.frames[i]).reverse(); ps.forEach((i, k) => S.frames[i] = v[k]); commit('Reverse selected frames'); render(); };
 $('zoom').onchange = show;
 $('bg').onchange = () => { $('wrap').dataset.bg = $('bg').value; };
 window.onresize = show;
@@ -431,14 +507,14 @@ $('bPng').onclick = () => {
   const c = mk(S.w, S.h); c.getContext('2d').putImageData(f.img, 0, 0);
   c.toBlob(b => download(b, S.name.replace(/\.pngs$/i, '') + '_' + String(S.sel + 1).padStart(3, '0') + '.png'));
 };
-$('ms').oninput = e => { if (e.target.value === '') return; const v = Math.max(1, parseInt(e.target.value) || 1); for (const i of pk()) S.frames[i].ms = v; renderList(); renderFileInfo(); };
+$('ms').oninput = e => { if (e.target.value === '' || !pk().length) return; const v = Math.max(1, parseInt(e.target.value) || 1); for (const i of pk()) S.frames[i].ms = v; commit('Edit duration', 'ms'); renderList(); renderFileInfo(); };
 $('bMul').onclick = () => { const f = parseFloat($('mul').value); if (!(f > 0)) return say('Enter a multiplier above 0.', 1); setMs(pk(), m => m * f); say('Durations of ' + pk().length + ' frame(s) multiplied by ' + f + '.'); };
 $('bFpsSel').onclick = () => { const fps = parseFloat($('fps').value); if (!(fps > 0)) return say('Enter an FPS above 0.', 1); setMs(pk(), () => 1000 / fps); say('Selected frames set to ' + Math.round(1000 / fps) + ' ms.'); };
 $('bFps').onclick = () => { const fps = parseFloat($('fps').value); if (!(fps > 0)) return say('Enter an FPS above 0.', 1); setMs(S.frames.map((_, i) => i), () => 1000 / fps); say('All frames set to ' + Math.round(1000 / fps) + ' ms.'); };
 $('bAllMs').onclick = () => { const f = cur(); if (!f) return; setMs(S.frames.map((_, i) => i), () => f.ms); say('All frames set to ' + f.ms + ' ms.'); };
-$('loop').oninput = e => { const v = parseInt(e.target.value); S.loop = isNaN(v) ? -1 : v; };
+$('loop').oninput = e => { const v = parseInt(e.target.value); S.loop = isNaN(v) ? -1 : v; commit('Loop count', 'loop'); };
 $('fname').oninput = e => { S.name = e.target.value; };
-$('bMeta').onclick = () => { const v = $('mi').value; if (v && !S.meta.includes(v)) { S.meta.push(v); renderMeta(); } $('mi').value = ''; };
+$('bMeta').onclick = () => { const v = $('mi').value; if (v && !S.meta.includes(v)) { S.meta.push(v); commit('Add metadata'); renderMeta(); } $('mi').value = ''; };
 $('mi').onkeydown = e => { if (e.key === 'Enter') $('bMeta').click(); };
 
 window.ondragover = e => e.preventDefault();
@@ -447,7 +523,12 @@ window.ondrop = e => {
   const fs = [...e.dataTransfer.files], p = fs.find(f => /\.pngs$/i.test(f.name));
   if (p) openFile(p); else addImages(fs);
 };
+window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; return ''; } });
 document.onkeydown = e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, typing = /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'checkbox';
+  if (mod && k === 's') { e.preventDefault(); $('bSave').click(); return; }
+  if (!typing && mod && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if (!typing && mod && k === 'y') { e.preventDefault(); redo(); return; }
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === 'Delete') $('bDel').click();
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); $('bAll').click(); }
@@ -458,6 +539,8 @@ document.onkeydown = e => {
 if (!window.CompressionStream) say('This browser has no CompressionStream support. Use a current Chrome, Edge, Firefox or Safari.', 1);
 else say('Drop PNG files or a .pngs file anywhere in this window.');
 render();
+resetHistory();
+loadFromQuery();
 </script>
 </body>
 </html>
