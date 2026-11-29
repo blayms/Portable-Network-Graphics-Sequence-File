@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PNGS Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#1e1e1e;--panel:#262626;--bar:#303030;--line:#555;--text:#e6e6e6;--mut:#a0a0a0;--ctl:#3a3a3a;--sel:#2a5db0}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr auto}
+button,input,select{font:inherit;color:var(--text);background:var(--ctl);border:1px solid #6a6a6a;border-radius:2px}
+button{padding:3px 10px;cursor:pointer}
+button:hover{background:#484848}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6aa0ff;outline-offset:1px}
+input[type=number],input[type=text]{padding:3px 5px;width:100%}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:var(--bar);border-bottom:1px solid var(--line)}
+#bar .sep{width:1px;height:22px;background:#777;margin:0 4px}
+#bar label{display:flex;gap:4px;align-items:center}
+#bar #defms{width:70px}
+main{display:grid;grid-template-columns:250px 1fr 280px;min-height:0}
+aside,section{min-height:0;overflow:auto}
+#left{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+#fbtn{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid var(--line)}
+#list{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+#list li{display:flex;gap:8px;align-items:center;padding:4px 8px;border-bottom:1px solid #383838;cursor:pointer}
+#list li.sel{background:var(--sel);color:#fff}
+#list li.empty{cursor:default;color:var(--mut);padding:12px;display:block}
+#list canvas{border:1px solid #777;flex:none}
+#list .t{display:flex;flex-direction:column;line-height:1.25}
+#mid{display:flex;flex-direction:column;min-width:0}
+#ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--bar)}
+#stage{flex:1;min-height:0;display:flex;overflow:auto;background:#141414;padding:10px}
+#wrap{margin:auto;flex:none;line-height:0}
+#cv{display:block;image-rendering:pixelated;border:0}
+.checker,#wrap[data-bg="checker"]{background-color:#555;background-image:linear-gradient(45deg,#3e3e3e 25%,transparent 25%,transparent 75%,#3e3e3e 75%),linear-gradient(45deg,#3e3e3e 25%,transparent 25%,transparent 75%,#3e3e3e 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+#wrap[data-bg="white"]{background:#fff}
+#wrap[data-bg="black"]{background:#000}
+#wrap[data-bg="gray"]{background:#808080}
+#right{border-left:1px solid var(--line);background:var(--panel);padding:8px}
+fieldset{margin:0 0 10px;border:1px solid var(--line);padding:6px 8px 8px}
+legend{padding:0 4px}
+fieldset label{display:block;margin:4px 0}
+fieldset button{margin-top:4px}
+.row{display:flex;gap:6px;align-items:end}
+.row>*{flex:1}
+.hint{color:var(--mut);font-size:12px}
+#meta{list-style:none;margin:0 0 6px;padding:0}
+#meta li{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid #383838;word-break:break-all}
+#status{padding:4px 8px;background:var(--bar);border-top:1px solid var(--line);min-height:26px}
+#status.err{color:#ff7b7b;font-weight:bold}
+@media(max-width:820px){body{display:block;height:auto}main{display:block}#left{height:260px;border-right:0}#stage{height:50vh}#right{border-left:0}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="bNew">New</button>
+  <button id="bOpen">Open .pngs</button>
+  <button id="bAdd">Add images</button>
+  <button id="bDir">Add folder</button>
+  <button id="bSave">Save .pngs</button>
+  <span class="sep"></span>
+  <label>New frame duration, ms <input id="defms" type="number" min="1" value="100"></label>
+  <label>Insert <select id="ins"><option value="end">at the end</option><option value="after">after selection</option><option value="before">before selection</option></select></label>
+  <label>Image size <select id="fit"><option value="contain">Fit inside</option><option value="stretch">Stretch</option><option value="cover">Crop to fill</option></select></label>
+  <input id="fOpen" type="file" accept=".pngs" hidden>
+  <input id="fAdd" type="file" accept="image/*" multiple hidden>
+  <input id="fDir" type="file" webkitdirectory hidden>
+  <input id="fRep" type="file" accept="image/*" multiple hidden>
+</div>
+
+<main>
+  <aside id="left">
+    <div id="fbtn">
+      <button id="bUp">Up</button><button id="bDown">Down</button>
+      <button id="bDup">Duplicate</button><button id="bDel">Delete</button>
+      <button id="bAll">Select all</button>
+      <button id="bRevSel">Reverse selected</button><button id="bRev">Reverse all</button>
+    </div>
+    <ul id="list"></ul>
+  </aside>
+
+  <section id="mid">
+    <div id="ctl">
+      <button id="bPrev">Previous</button><button id="bPlay">Play</button><button id="bNext">Next</button>
+      <button id="bRep">Replace image</button>
+      <button id="bPng">Save frame as PNG</button>
+      <label>Zoom <select id="zoom"><option value="0">Fit</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select></label>
+      <label>Background <select id="bg"><option value="checker">Checkerboard</option><option value="white">White</option><option value="black">Black</option><option value="gray">Gray</option></select></label>
+    </div>
+    <div id="stage"><div id="wrap" data-bg="checker"><canvas id="cv" width="1" height="1"></canvas></div></div>
+  </section>
+
+  <aside id="right">
+    <fieldset><legend>File</legend>
+      <label>File name <input id="fname" type="text"></label>
+      <div id="finfo" class="hint"></div>
+      <label>Loop count <input id="loop" type="number" step="1"></label>
+      <div class="hint">-1 means loop forever. The preview always loops.</div>
+    </fieldset>
+    <fieldset><legend id="ftitle">Selected frame</legend>
+      <label>Duration, ms <input id="ms" type="number" min="1"></label>
+      <div class="row">
+        <label>Multiply by <input id="mul" type="number" min="0.01" step="0.1" value="1"></label>
+        <button id="bMul">Apply</button>
+      </div>
+      <div class="row">
+        <label>FPS <input id="fps" type="number" min="1" value="10"></label>
+        <button id="bFpsSel">Set selected</button>
+        <button id="bFps">Set all</button>
+      </div>
+      <button id="bAllMs">Copy this duration to all frames</button>
+      <div class="hint">Click selects a frame. Ctrl or Cmd click adds or removes one, Shift click selects a range. Edits apply to every selected frame.</div>
+    </fieldset>
+    <fieldset><legend>Metadata</legend>
+      <ul id="meta"></ul>
+      <div class="row"><input id="mi" type="text" placeholder="Text entry"><button id="bMeta" style="flex:none">Add</button></div>
+      <div class="hint">ASCII only. Other characters are saved as ?.</div>
+    </fieldset>
+  </aside>
+</main>
+<div id="status"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+let S = fresh(), timer = null, dragI = null;
+function fresh() { return { name: 'animation.pngs', w: 0, h: 0, loop: -1, version: 0, meta: [], frames: [], sel: -1, anchor: -1, picked: new Set() }; }
+function say(t, err) { const s = $('status'); s.textContent = t; s.className = err ? 'err' : ''; }
+
+/* ---------- bytes, zlib, LZ4 ---------- */
+const ascii = (u, p, n) => String.fromCharCode(...u.subarray(p, p + n));
+const enc = s => Uint8Array.from(s, ch => ch.charCodeAt(0) > 127 ? 63 : ch.charCodeAt(0));
+function cat(arr) { const r = new Uint8Array(arr.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of arr) { r.set(a, p); p += a.length; } return r; }
+async function pipe(u, stream) { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(stream)).arrayBuffer()); }
+const inflate = u => pipe(u, new DecompressionStream('deflate'));   // zlib format
+const deflate = u => pipe(u, new CompressionStream('deflate'));
+
+function rv(u, o) { let r = 0, s = 0, b; do { b = u[o.p++]; if (b === undefined) throw new Error('Unexpected end of LZ4 data'); r += (b & 127) * 2 ** s; s += 7; } while (b & 128); return r; }
+function wv(a, v) { do { const b = v % 128; v = Math.floor(v / 128); a.push(v ? b | 128 : b); } while (v); }
+function lz4Block(src, out) {
+  let s = 0, d = 0; const n = src.length;
+  while (s < n) {
+    const t = src[s++]; let l = t >> 4;
+    if (l === 15) { let b; do { b = src[s++]; l += b; } while (b === 255); }
+    for (let i = 0; i < l; i++) out[d++] = src[s++];
+    if (s >= n) break;
+    const off = src[s] | (src[s + 1] << 8); s += 2;
+    if (!off || off > d) throw new Error('Corrupt LZ4 block');
+    let m = t & 15; if (m === 15) { let b; do { b = src[s++]; m += b; } while (b === 255); }
+    m += 4; let p = d - off; for (let i = 0; i < m; i++) out[d++] = out[p++];
+  }
+}
+function unlz4(u) {           // lz4net LZ4Stream chunk format
+  const o = { p: 0 }, ch = [];
+  while (o.p < u.length) {
+    const f = rv(u, o), n = rv(u, o), c = (f & 1) ? rv(u, o) : n;
+    if (c > n || o.p + c > u.length) throw new Error('Corrupt LZ4 chunk');
+    const d = u.subarray(o.p, o.p + c); o.p += c;
+    if (f & 1) { if (f >> 2) throw new Error('Unsupported LZ4 chunk'); const out = new Uint8Array(n); lz4Block(d, out); ch.push(out); }
+    else ch.push(d);
+  }
+  return cat(ch);
+}
+function enlz4(u) {           // stored (uncompressed) chunks: valid for the reader, zlib data barely compresses anyway
+  const parts = [];
+  for (let i = 0; i < u.length; i += 1048576) { const c = u.subarray(i, i + 1048576), h = []; wv(h, 0); wv(h, c.length); parts.push(new Uint8Array(h), c); }
+  return cat(parts);
+}
+
+/* ---------- frame pixels <-> zlib(IDAT) ---------- */
+async function idatToImage(idat, w, h) {
+  const raw = await inflate(idat), st = w * 4 + 1;
+  if (raw.length < st * h) throw new Error('Frame data is too short for ' + w + 'x' + h);
+  const img = new ImageData(w, h), o = img.data;
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * st], i = y * st + 1, r = y * w * 4, p = r - w * 4;
+    for (let x = 0; x < w * 4; x++) {
+      const a = x >= 4 ? o[r + x - 4] : 0, b = y ? o[p + x] : 0, c = (x >= 4 && y) ? o[p + x - 4] : 0;
+      let v = raw[i + x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c); v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c); }
+      o[r + x] = v & 255;
+    }
+  }
+  return img;
+}
+function imageToIdat(img) {
+  const w = img.width, h = img.height, st = w * 4 + 1, raw = new Uint8Array(st * h);
+  for (let y = 0; y < h; y++) raw.set(img.data.subarray(y * w * 4, (y + 1) * w * 4), y * st + 1);
+  return deflate(raw);
+}
+
+/* ---------- .pngs read / write ---------- */
+async function parsePngs(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  if (u.length < 26 || ascii(u, 0, 5) !== '$PNGS') throw new Error('Not a .pngs file: signature $PNGS not found.');
+  let p = 5; const N = { loop: 0, meta: [], frames: [] };
+  N.version = dv.getFloat32(p, true); p += 4;
+  N.w = dv.getUint32(p, false); p += 4; N.h = dv.getUint32(p, false); p += 4;
+  N.loop = dv.getInt32(p, true); p += 4; p += 5;
+  if (ascii(u, p, 4) !== '$MET') throw new Error('Metadata block ($MET) not found.'); p += 4;
+  const mc = dv.getUint32(p, true); p += 4;
+  for (let i = 0; i < mc; i++) { const l = dv.getUint32(p, true); p += 4; N.meta.push(ascii(u, p, l)); p += l; }
+  while (p < u.length) {
+    if (ascii(u, p, 4) !== '$SEQ') throw new Error('Frame signature $SEQ not found at byte ' + p + '.'); p += 4;
+    const cl = dv.getUint32(p, true); p += 4;
+    const ms = dv.getUint32(p, true); p += 4;
+    const data = u.subarray(p, p + cl); p += cl;
+    N.frames.push({ img: await idatToImage(unlz4(data), N.w, N.h), ms });
+    say('Reading frame ' + N.frames.length + '...');
+  }
+  return N;
+}
+async function buildPngs() {
+  const A = enc, metas = S.meta.map(A);
+  const hb = new Uint8Array(34 + metas.reduce((a, m) => a + 4 + m.length, 0)), dv = new DataView(hb.buffer);
+  hb.set(A('$PNGS'), 0); let p = 5;
+  dv.setFloat32(p, S.version, true); p += 4; dv.setUint32(p, S.w, false); p += 4; dv.setUint32(p, S.h, false); p += 4;
+  dv.setInt32(p, S.loop, true); p += 4; hb.set([8, 6, 0, 0, 0], p); p += 5;      // 8-bit RGBA, deflate, adaptive filter, no interlace
+  hb.set(A('$MET'), p); p += 4; dv.setUint32(p, metas.length, true); p += 4;
+  for (const m of metas) { dv.setUint32(p, m.length, true); p += 4; hb.set(m, p); p += m.length; }
+  const parts = [hb];
+  for (let i = 0; i < S.frames.length; i++) {
+    say('Encoding frame ' + (i + 1) + ' of ' + S.frames.length + '...');
+    const f = S.frames[i], d = enlz4(await imageToIdat(f.img)), fh = new Uint8Array(12), v = new DataView(fh.buffer);
+    fh.set(A('$SEQ'), 0); v.setUint32(4, d.length, true); v.setUint32(8, f.ms, true); parts.push(fh, d);
+  }
+  return new Blob(parts, { type: 'application/octet-stream' });
+}
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+/* ---------- selection ---------- */
+const cur = () => S.frames[S.sel];
+const pk = () => [...S.picked].filter(i => i < S.frames.length).sort((a, b) => a - b);
+function pickOnly(i) { S.sel = S.anchor = i; S.picked = new Set(i >= 0 ? [i] : []); }
+function pickRange(a, b) { S.picked = new Set(); for (let k = Math.min(a, b); k <= Math.max(a, b); k++) S.picked.add(k); }
+
+/* ---------- images in ---------- */
+function toFrameImage(bmp) {
+  const c = mk(S.w, S.h), x = c.getContext('2d'), m = $('fit').value;
+  let dx = 0, dy = 0, dw = S.w, dh = S.h;
+  if (m !== 'stretch') {
+    const k = m === 'cover' ? Math.max(S.w / bmp.width, S.h / bmp.height) : Math.min(S.w / bmp.width, S.h / bmp.height);
+    dw = bmp.width * k; dh = bmp.height * k; dx = (S.w - dw) / 2; dy = (S.h - dh) / 2;
+  }
+  x.drawImage(bmp, dx, dy, dw, dh);
+  return x.getImageData(0, 0, S.w, S.h);
+}
+async function readImages(files) {
+  const key = f => f.webkitRelativePath || f.name;
+  files = [...files].filter(f => f.type.startsWith('image/')).sort((a, b) => key(a).localeCompare(key(b), undefined, { numeric: true }));
+  const imgs = []; let bad = 0;
+  for (let i = 0; i < files.length; i++) {
+    say('Reading image ' + (i + 1) + ' of ' + files.length + '...');
+    let bmp; try { bmp = await createImageBitmap(files[i]); } catch (e) { bad++; continue; }
+    if (!S.w) { S.w = bmp.width; S.h = bmp.height; }
+    imgs.push(toFrameImage(bmp)); if (bmp.close) bmp.close();
+  }
+  return { imgs, bad };
+}
+async function addImages(files) {
+  const { imgs, bad } = await readImages(files);
+  if (!imgs.length) return say('No readable images found.', 1);
+  const ms = Math.max(1, parseInt($('defms').value) || 100), mode = $('ins').value, ps = pk();
+  let at = S.frames.length;
+  if (mode === 'after' && ps.length) at = ps[ps.length - 1] + 1;
+  if (mode === 'before' && ps.length) at = ps[0];
+  const fr = imgs.map(img => ({ img, ms }));
+  S.frames.splice(at, 0, ...fr); S.picked = new Set(fr.map((_, k) => at + k)); S.sel = S.anchor = at;
+  render(); say('Added ' + fr.length + ' frame(s) at position ' + (at + 1) + (bad ? ', skipped ' + bad + ' unreadable file(s)' : '') + '. Images are placed in ' + S.w + 'x' + S.h + '.', bad > 0);
+}
+async function replaceImages(files) {
+  if (S.sel < 0) return say('Select a frame first.', 1);
+  const { imgs, bad } = await readImages(files), at = S.sel; let n = 0;
+  imgs.forEach((img, k) => { const f = S.frames[at + k]; if (f) { f.img = img; delete f.th; n++; } });
+  render();
+  const extra = imgs.length - n;
+  say('Replaced ' + n + ' frame(s) starting at frame ' + (at + 1) + '. Durations kept.' + (extra > 0 ? ' ' + extra + ' image(s) were left over past the last frame.' : '') + (bad ? ' ' + bad + ' unreadable file(s) skipped.' : ''), bad > 0 || extra > 0);
+}
+async function openFile(file) {
+  if (S.frames.length && !confirm('Replace the current frames with ' + file.name + '?')) return;
+  try {
+    const N = await parsePngs(await file.arrayBuffer());
+    stop(); S = Object.assign(fresh(), N, { name: file.name }); pickOnly(N.frames.length ? 0 : -1);
+    render(); say('Opened ' + file.name + ': ' + N.frames.length + ' frames, ' + N.w + 'x' + N.h + '.');
+  } catch (e) { say(e.message, 1); }
+}
+
+/* ---------- editing ---------- */
+function dropBlock(d, i) {
+  const grp = S.picked.has(d) ? pk() : [d]; if (grp.includes(i)) return;
+  const gs = new Set(grp), rest = [], blk = []; let pos = 0;
+  S.frames.forEach((f, k) => { if (gs.has(k)) blk.push(f); else { rest.push(f); if (k < i || (k === i && d < i)) pos++; } });
+  S.frames = [...rest.slice(0, pos), ...blk, ...rest.slice(pos)];
+  S.picked = new Set(blk.map((_, k) => pos + k)); S.sel = S.anchor = pos + grp.indexOf(d); render();
+}
+function shiftSel(dir) {
+  const ps = pk(), n = S.frames.length; if (!ps.length) return;
+  const runs = []; for (const i of ps) { const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); }
+  if (dir < 0) { if (runs[0][0] === 0) return; for (const [a, b] of runs) { const [x] = S.frames.splice(a - 1, 1); S.frames.splice(b, 0, x); } }
+  else { if (runs[runs.length - 1][1] === n - 1) return; for (const [a, b] of runs.slice().reverse()) { const [x] = S.frames.splice(b + 1, 1); S.frames.splice(a, 0, x); } }
+  S.picked = new Set(ps.map(i => i + dir)); S.sel += dir; S.anchor += dir; render();
+}
+function setMs(list, fn) { for (const i of list) S.frames[i].ms = Math.max(1, Math.round(fn(S.frames[i].ms))); renderList(); renderProps(); renderFileInfo(); }
+
+/* ---------- rendering ---------- */
+const tmp = mk(1, 1);
+function thumb(img) {
+  tmp.width = img.width; tmp.height = img.height; tmp.getContext('2d').putImageData(img, 0, 0);
+  const k = Math.min(64 / img.width, 48 / img.height, 1), t = mk(Math.max(1, img.width * k | 0), Math.max(1, img.height * k | 0));
+  t.getContext('2d').drawImage(tmp, 0, 0, t.width, t.height); t.className = 'checker'; return t;
+}
+function renderList() {
+  const ul = $('list'); ul.innerHTML = '';
+  if (!S.frames.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No frames yet. Use Add images or Add folder, or drop PNG files or a .pngs file onto this window.'; ul.appendChild(li); return; }
+  S.frames.forEach((f, i) => {
+    const li = document.createElement('li'); li.draggable = true; if (S.picked.has(i)) li.className = 'sel';
+    f.th = f.th || thumb(f.img); li.appendChild(f.th);
+    const t = document.createElement('span'); t.className = 't'; t.innerHTML = '<b>Frame ' + (i + 1) + '</b><span>' + f.ms + ' ms</span>'; li.appendChild(t);
+    li.onclick = e => {
+      if (e.shiftKey && S.anchor >= 0) { pickRange(S.anchor, i); S.sel = i; }
+      else if (e.ctrlKey || e.metaKey) {
+        if (S.picked.has(i)) { if (S.picked.size === 1) return; S.picked.delete(i); if (S.sel === i) S.sel = pk()[pk().length - 1]; }
+        else { S.picked.add(i); S.sel = i; }
+        S.anchor = i;
+      } else pickOnly(i);
+      render();
+    };
+    li.ondragstart = e => { dragI = i; e.dataTransfer.setData('text/plain', String(i)); };
+    li.ondragend = () => { dragI = null; };
+    li.ondragover = e => { if (dragI != null) e.preventDefault(); };
+    li.ondrop = e => { if (dragI == null) return; e.preventDefault(); e.stopPropagation(); const a = dragI; dragI = null; dropBlock(a, i); };
+    ul.appendChild(li);
+  });
+  const s = ul.querySelector('li[class="sel"]'); if (s) s.scrollIntoView({ block: 'nearest' });
+}
+function renderFileInfo() {
+  const tot = S.frames.reduce((a, f) => a + f.ms, 0);
+  $('finfo').textContent = S.w ? S.w + ' x ' + S.h + ' px, ' + S.frames.length + ' frames, ' + (tot / 1000).toFixed(2) + ' s total, format version ' + S.version : 'Empty file. Size is taken from the first image you add.';
+}
+function renderProps() {
+  const ps = pk(), v = [...new Set(ps.map(i => S.frames[i].ms))];
+  $('ftitle').textContent = ps.length > 1 ? 'Selected frames (' + ps.length + ')' : 'Selected frame';
+  $('ms').value = v.length === 1 ? v[0] : ''; $('ms').placeholder = v.length > 1 ? 'mixed' : ''; $('ms').disabled = !ps.length;
+  $('loop').value = S.loop; $('fname').value = S.name;
+}
+function renderMeta() {
+  const ul = $('meta'); ul.innerHTML = '';
+  S.meta.forEach((m, i) => { const li = document.createElement('li'); li.appendChild(document.createTextNode(m)); const b = document.createElement('button'); b.textContent = 'Remove'; b.onclick = () => { S.meta.splice(i, 1); renderMeta(); }; li.appendChild(b); ul.appendChild(li); });
+  if (!S.meta.length) ul.innerHTML = '<li class="hint">No entries.</li>';
+}
+function fitZoom() { const st = $('stage'); return Math.max(0.01, Math.min((st.clientWidth - 20) / S.w, (st.clientHeight - 20) / S.h)); }
+function show() {
+  const cv = $('cv'), f = cur(); cv.width = S.w || 1; cv.height = S.h || 1;
+  const z = +$('zoom').value || (S.w ? fitZoom() : 1); cv.style.width = (cv.width * z) + 'px'; cv.style.height = (cv.height * z) + 'px';
+  if (f) cv.getContext('2d').putImageData(f.img, 0, 0);
+}
+function render() { renderList(); renderFileInfo(); renderProps(); renderMeta(); show(); }
+
+/* ---------- playback ---------- */
+function stop() { clearTimeout(timer); timer = null; $('bPlay').textContent = 'Play'; }
+function tick() { if (!S.frames.length) return stop(); pickOnly((S.sel + 1) % S.frames.length); renderList(); renderProps(); show(); timer = setTimeout(tick, Math.max(1, cur().ms)); }
+$('bPlay').onclick = () => { if (timer) return stop(); if (!S.frames.length) return; if (S.sel < 0) pickOnly(0); $('bPlay').textContent = 'Pause'; timer = setTimeout(tick, Math.max(1, cur().ms)); };
+$('bPrev').onclick = () => { stop(); if (S.frames.length) { pickOnly((S.sel - 1 + S.frames.length) % S.frames.length); render(); } };
+$('bNext').onclick = () => { stop(); if (S.frames.length) { pickOnly((S.sel + 1) % S.frames.length); render(); } };
+
+/* ---------- wiring ---------- */
+$('bNew').onclick = () => { if (S.frames.length && !confirm('Discard the current frames?')) return; stop(); S = fresh(); render(); say('New file.'); };
+$('bOpen').onclick = () => $('fOpen').click();
+$('fOpen').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
+$('bAdd').onclick = () => $('fAdd').click();
+$('fAdd').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addImages(f); };
+$('bDir').onclick = () => $('fDir').click();
+$('fDir').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addImages(f); };
+$('bRep').onclick = () => { if (S.sel < 0) return say('Select a frame first.', 1); $('fRep').click(); };
+$('fRep').onchange = e => { const f = [...e.target.files]; e.target.value = ''; replaceImages(f); };
+$('bSave').onclick = async () => {
+  if (!S.frames.length) return say('Add at least one frame before saving.', 1);
+  try { let n = S.name.trim() || 'animation.pngs'; if (!/\.pngs$/i.test(n)) n += '.pngs'; download(await buildPngs(), n); say('Saved ' + n + '.'); } catch (e) { say('Save failed: ' + e.message, 1); }
+};
+$('bUp').onclick = () => shiftSel(-1);
+$('bDown').onclick = () => shiftSel(1);
+$('bDup').onclick = () => {
+  const ps = pk(); if (!ps.length) return; const at = ps[ps.length - 1] + 1;
+  const cp = ps.map(i => ({ img: S.frames[i].img, ms: S.frames[i].ms }));
+  S.frames.splice(at, 0, ...cp); S.picked = new Set(cp.map((_, k) => at + k)); S.sel = S.anchor = at; render();
+};
+$('bDel').onclick = () => {
+  const ps = pk(); if (!ps.length) return;
+  S.frames = S.frames.filter((_, i) => !S.picked.has(i)); pickOnly(Math.min(ps[0], S.frames.length - 1)); render();
+};
+$('bAll').onclick = () => { if (!S.frames.length) return; pickRange(0, S.frames.length - 1); if (S.sel < 0) S.sel = S.anchor = 0; render(); };
+$('bRev').onclick = () => { const n = S.frames.length; S.frames.reverse(); S.picked = new Set(pk().map(i => n - 1 - i)); S.sel = n - 1 - S.sel; S.anchor = n - 1 - S.anchor; render(); };
+$('bRevSel').onclick = () => { const ps = pk(); if (ps.length < 2) return say('Select two or more frames to reverse them.', 1); const v = ps.map(i => S.frames[i]).reverse(); ps.forEach((i, k) => S.frames[i] = v[k]); render(); };
+$('zoom').onchange = show;
+$('bg').onchange = () => { $('wrap').dataset.bg = $('bg').value; };
+window.onresize = show;
+$('bPng').onclick = () => {
+  const f = cur(); if (!f) return say('Select a frame first.', 1);
+  const c = mk(S.w, S.h); c.getContext('2d').putImageData(f.img, 0, 0);
+  c.toBlob(b => download(b, S.name.replace(/\.pngs$/i, '') + '_' + String(S.sel + 1).padStart(3, '0') + '.png'));
+};
+$('ms').oninput = e => { if (e.target.value === '') return; const v = Math.max(1, parseInt(e.target.value) || 1); for (const i of pk()) S.frames[i].ms = v; renderList(); renderFileInfo(); };
+$('bMul').onclick = () => { const f = parseFloat($('mul').value); if (!(f > 0)) return say('Enter a multiplier above 0.', 1); setMs(pk(), m => m * f); say('Durations of ' + pk().length + ' frame(s) multiplied by ' + f + '.'); };
+$('bFpsSel').onclick = () => { const fps = parseFloat($('fps').value); if (!(fps > 0)) return say('Enter an FPS above 0.', 1); setMs(pk(), () => 1000 / fps); say('Selected frames set to ' + Math.round(1000 / fps) + ' ms.'); };
+$('bFps').onclick = () => { const fps = parseFloat($('fps').value); if (!(fps > 0)) return say('Enter an FPS above 0.', 1); setMs(S.frames.map((_, i) => i), () => 1000 / fps); say('All frames set to ' + Math.round(1000 / fps) + ' ms.'); };
+$('bAllMs').onclick = () => { const f = cur(); if (!f) return; setMs(S.frames.map((_, i) => i), () => f.ms); say('All frames set to ' + f.ms + ' ms.'); };
+$('loop').oninput = e => { const v = parseInt(e.target.value); S.loop = isNaN(v) ? -1 : v; };
+$('fname').oninput = e => { S.name = e.target.value; };
+$('bMeta').onclick = () => { const v = $('mi').value; if (v && !S.meta.includes(v)) { S.meta.push(v); renderMeta(); } $('mi').value = ''; };
+$('mi').onkeydown = e => { if (e.key === 'Enter') $('bMeta').click(); };
+
+window.ondragover = e => e.preventDefault();
+window.ondrop = e => {
+  e.preventDefault(); if (dragI != null) return;
+  const fs = [...e.dataTransfer.files], p = fs.find(f => /\.pngs$/i.test(f.name));
+  if (p) openFile(p); else addImages(fs);
+};
+document.onkeydown = e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'Delete') $('bDel').click();
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); $('bAll').click(); }
+  else if (e.key === 'Escape' && S.sel >= 0) { pickOnly(S.sel); render(); }
+  else if (e.key === 'ArrowUp' && S.sel > 0) { pickOnly(S.sel - 1); render(); e.preventDefault(); }
+  else if (e.key === 'ArrowDown' && S.sel < S.frames.length - 1) { pickOnly(S.sel + 1); render(); e.preventDefault(); }
+};
+if (!window.CompressionStream) say('This browser has no CompressionStream support. Use a current Chrome, Edge, Firefox or Safari.', 1);
+else say('Drop PNG files or a .pngs file anywhere in this window.');
+render();
+</script>
+</body>
+</html>
