@@ -11,8 +11,6 @@ Because this is a collection of PNG images, I named it "**Portable Network Graph
 
 ## Unity Package
 
-> Currently, the Unity Engine package is not finished, unstable. I do not recommend to use it
-
 The only way to install a Unity Engine package is through Git and UPM (Unity Package Manager)
 This method requires [Git](https://git-scm.com/downloads) to be installed on your machine!
 
