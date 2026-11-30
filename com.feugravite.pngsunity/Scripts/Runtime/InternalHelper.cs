@@ -5,7 +5,8 @@ namespace Blayms.PNGS.Unity
 {
     internal static class InternalHelper
     {
-        public static TFile CreateFromRawData<TFile, TSource>(PngSequenceFile raw, out Object[] outputSources, out Object[] potentialSubAssets) where TSource : Object where TFile : PngSequenceFileUnity<TSource>
+        internal readonly static char[] MetadataSeparator = new char[] { ';' };
+        public static TFile CreateFromRawData<TFile, TSource>(PngSequenceFile raw, bool isModifiable, out Object[] outputSources, out Object[] potentialSubAssets) where TSource : Object where TFile : PngSequenceFileUnity<TSource>
         {
             TFile pngsUnity = ScriptableObject.CreateInstance<TFile>();
             pngsUnity.native = raw;
@@ -27,8 +28,9 @@ namespace Blayms.PNGS.Unity
                 seqIndex++;
             }
             potentialSubAssets = potentialSubAssetsList.ToArray();
+            pngsUnity.isModifiable = isModifiable;
             return pngsUnity;
         }
-        
+
     }
 }

@@ -16,6 +16,7 @@ namespace Blayms.PNGS.Unity.Editor
             PngSequenceFile pngsFile = new PngSequenceFile(File.ReadAllBytes(ctx.assetPath));
 
             IEnumerable<string> possibleMetadata = pngsFile.Header.GetMetadataWhere(x => x.StartsWith("unityType"));
+            bool isModifiable = pngsFile.Header.GetMetadataWhere(x => x.StartsWith("isModifiable")).Any();
 
             string sourceType = typeof(Texture2D).Name;
 
@@ -38,10 +39,10 @@ namespace Blayms.PNGS.Unity.Editor
             switch (sourceType)
             {
                 case nameof(Texture2D):
-                    createdSeq = InternalHelper.CreateFromRawData<PngSequenceTextureFileUnity, Texture2D>(pngsFile, out objectsToSub, out objectsToSubToSub);
+                    createdSeq = InternalHelper.CreateFromRawData<PngSequenceTextureFileUnity, Texture2D>(pngsFile, isModifiable, out objectsToSub, out objectsToSubToSub);
                     break;
                 case nameof(Sprite):
-                    createdSeq = InternalHelper.CreateFromRawData<PngSequenceSpriteFileUnity, Sprite>(pngsFile, out objectsToSub, out objectsToSubToSub);
+                    createdSeq = InternalHelper.CreateFromRawData<PngSequenceSpriteFileUnity, Sprite>(pngsFile, isModifiable, out objectsToSub, out objectsToSubToSub);
                     break;
             }
 
